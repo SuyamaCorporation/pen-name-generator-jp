@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>苗字+雅号ペンネームジェネレータ</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-stone-100 min-h-screen">
+<div class="max-w-4xl mx-auto p-4">
+  <header class="mb-6">
+    <h1 class="text-3xl font-bold text-stone-800">苗字+雅号ペンネームジェネレータ</h1>
+    <p class="text-sm text-stone-600 mt-1">架空苗字 50 種 × 雅号 100 種から組合せ</p>
+  </header>
+
+  <main>
+    <section class="bg-white rounded-xl shadow p-6 mb-6">
+      <div class="flex flex-wrap gap-2 mb-4">
+        <label class="text-sm font-semibold text-stone-700">モード:</label>
+        <select id="mode" class="border border-stone-300 rounded px-3 py-1">
+          <option value="sound">響き重視（母音バランス）</option>
+          <option value="classic">古風（旧仮名遣い系）</option>
+          <option value="modern">モダン（カナ混在）</option>
+        </select>
+        <button id="roll" class="cursor-pointer bg-stone-700 hover:bg-stone-800 text-white px-4 py-1 rounded">再ロール</button>
+      </div>
+      <div id="result" class="text-center py-8">
+        <div id="pen-name" class="text-5xl font-bold text-stone-900 tracking-wider"></div>
+        <div id="reading" class="text-stone-500 mt-2"></div>
+        <button id="fav" class="mt-4 cursor-pointer bg-pink-100 hover:bg-pink-200 text-pink-700 px-4 py-1 rounded">★ お気に入りに追加</button>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-xl shadow p-6">
+      <div class="flex justify-between items-center mb-3">
+        <h2 class="text-xl font-bold text-stone-800">お気に入り（最大10件）</h2>
+        <button id="clear-fav" class="cursor-pointer text-xs text-red-600 hover:underline">全削除</button>
+      </div>
+      <ul id="fav-list" class="space-y-2"></ul>
+    </section>
+  </main>
+
+  <footer class="mt-10 text-xs text-stone-500 text-center">app-factory-pen-name-generator-jp-v1</footer>
+</div>
+
+<script>
+(function(){
+  const KEY = 'app-factory-pen-name-generator-jp-v1';
+  const SURNAMES = [
+    ['桜井','さくらい'],['月城','つきしろ'],['風祭','かざまつり'],['氷見','ひみ'],
+    ['白鳥','しらとり'],['夜長','よなが'],['雪村','ゆきむら'],['霧島','きりしま'],
+    ['花房','はなぶさ'],['星川','ほしかわ'],['朝霧','あさぎり'],['七緒','ななお'],
+    ['東雲','しののめ'],['黒澤','くろさわ'],['影山','かげやま'],['深井','ふかい'],
+    ['浅葱','あさぎ'],['長月','ながつき'],['八雲','やくも'],['鷹野','たかの'],
+    ['鏡水','かがみ'],['椿山','つばきやま'],['楠木','くすのき'],['柊','ひいらぎ'],
+    ['宵','よい'],['遠野','とおの'],['神無月','かんなづき'],['冬城','とうしろ'],
+    ['春日','かすが'],['夏目','なつめ'],['秋月','あきづき'],['梶谷','かじたに'],
+    ['橘','たちばな'],['槙原','まきはら'],['若槻','わかつき'],['深雪','みゆき'],
+    ['烏丸','からすま'],['御園','みその'],['白川','しらかわ'],['緋村','ひむら'],
+    ['紫藤','しとう'],['碧海','あおみ'],['真砂','まさご'],['天羽','あまは'],
+    ['結城','ゆうき'],['御影','みかげ'],['椎名','しいな'],['汀','みぎわ'],
+    ['澄川','すみかわ'],['彩雲','あやも']
+  ];
+  const PENNAMES = [
+    ['真澄','ますみ'],['蒼月','そうげつ'],['寂光','じゃっこう'],['一夢','いちむ'],
+    ['静流','せいる'],['幻華','げんか'],['風雅','ふうが'],['月詠','つくよみ'],
+    ['白鷺','しらさぎ'],['玄鳥','げんちょう'],['暁仁','あきひと'],['玲音','れおん'],
+    ['詩織','しおり'],['宵子','よいこ'],['七夜','ななや'],['遥日','はるひ'],
+    ['彗','すい'],['澪','みお'],['朔','さく'],['輪','りん'],
+    ['響','ひびき'],['凛','りん'],['茜','あかね'],['翠','すい'],
+    ['碧','あおい'],['菫','すみれ'],['楓','かえで'],['椿','つばき'],
+    ['薫','かおる'],['椋','むく'],['槻','つき'],['桔梗','ききょう'],
+    ['月白','つきしろ'],['夜雀','よすずめ'],['雪兎','ゆきうさぎ'],['星詠','ほしよみ'],
+    ['風花','かざはな'],['雨月','うげつ'],['霜夜','しもよ'],['雲雀','ひばり'],
+    ['鷺夜','さぎや'],['朱鷺','とき'],['焔','ほむら'],['銀朱','ぎんしゅ'],
+    ['黎明','れいめい'],['暁','あかつき'],['黄昏','たそがれ'],['白夜','びゃくや'],
+    ['幻燈','げんとう'],['浮草','うきくさ'],['野分','のわき'],['薄氷','うすらい'],
+    ['細波','さざなみ'],['潮騒','しおさい'],['遠雷','えんらい'],['朧月','おぼろづき'],
+    ['花筏','はないかだ'],['散桜','ちりざくら'],['風待','かぜまち'],['月詩','つきうた'],
+    ['雪詩','ゆきうた'],['詩音','しおん'],['詠美','えみ'],['詠人','うたびと'],
+    ['吟','ぎん'],['硯','すずり'],['筆','ふで'],['墨','すみ'],
+    ['真宵','まよい'],['麗','うらら'],['彩','あや'],['希','のぞみ'],
+    ['朝雛','あさひな'],['夕雛','ゆうひな'],['宵宮','よみや'],['夜宮','やみや'],
+    ['和音','わおん'],['光','ひかる'],['澄','すみ'],['泉','いずみ'],
+    ['詩','うた'],['歌','うた'],['謡','うたい'],['唄','うた'],
+    ['風','かぜ'],['雪','ゆき'],['月','つき'],['星','ほし'],
+    ['花','はな'],['桜','さくら'],['梅','うめ'],['蘭','らん'],
+    ['芹','せり'],['撫子','なでしこ'],['百合','ゆり'],['菖蒲','あやめ'],
+    ['雛','ひな'],['鈴','すず'],['響子','きょうこ'],['寿','ことぶき']
+  ];
+  const KATA = ['アヤ','レイ','ノア','ルカ','ミオ','リコ','エマ','ユイ','カイ','ソラ'];
+
+  function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+  function vowelOf(yomi){
+    // simple Hiragana → vowel; fallback empty
+    const map = { 'あ':'a','い':'i','う':'u','え':'e','お':'o','か':'a','き':'i','く':'u','け':'e','こ':'o','さ':'a','し':'i','す':'u','せ':'e','そ':'o','た':'a','ち':'i','つ':'u','て':'e','と':'o','な':'a','に':'i','ぬ':'u','ね':'e','の':'o','は':'a','ひ':'i','ふ':'u','へ':'e','ほ':'o','ま':'a','み':'i','む':'u','め':'e','も':'o','や':'a','ゆ':'u','よ':'o','ら':'a','り':'i','る':'u','れ':'e','ろ':'o','わ':'a','ん':'n','が':'a','ぎ':'i','ぐ':'u','げ':'e','ご':'o','ざ':'a','じ':'i','ず':'u','ぜ':'e','ぞ':'o','だ':'a','ぢ':'i','づ':'u','で':'e','ど':'o','ば':'a','び':'i','ぶ':'u','べ':'e','ぼ':'o','ぱ':'a','ぴ':'i','ぷ':'u','ぺ':'e','ぽ':'o' };
+    return yomi.split('').map(c=>map[c]||'').join('');
+  }
+  function vowelBalance(s, p){
+    const v = vowelOf(s)+vowelOf(p);
+    const set = new Set(v.replace(/n/g,'').split(''));
+    return set.size; // higher = more balanced
+  }
+  function toOldKana(yomi){
+    return yomi.replace(/い/g,'ゐ').replace(/え/g,'ゑ');
+  }
+
+  function generate(mode){
+    if(mode === 'sound'){
+      let best = null;
+      for(let i=0;i<30;i++){
+        const s = pick(SURNAMES), p = pick(PENNAMES);
+        const score = vowelBalance(s[1], p[1]);
+        if(!best || score > best.score) best = { s, p, score };
+      }
+      return { display: best.s[0]+' '+best.p[0], reading: best.s[1]+'・'+best.p[1] };
+    } else if(mode === 'classic'){
+      const s = pick(SURNAMES), p = pick(PENNAMES);
+      return { display: s[0]+' '+p[0], reading: toOldKana(s[1])+'・'+toOldKana(p[1])+'（旧仮名）' };
+    } else {
+      const s = pick(SURNAMES);
+      const useKata = Math.random()<0.5;
+      if(useKata){
+        const k = pick(KATA);
+        return { display: s[0]+' '+k, reading: s[1]+'・'+k };
+      } else {
+        const p = pick(PENNAMES);
+        const k = pick(KATA);
+        return { display: s[0]+' '+p[0]+'・'+k, reading: s[1]+'・'+p[1]+'・'+k };
+      }
+    }
+  }
+
+  let current = null;
+
+  function roll(){
+    const mode = document.getElementById('mode').value;
+    current = generate(mode);
+    document.getElementById('pen-name').textContent = current.display;
+    document.getElementById('reading').textContent = current.reading;
+  }
+  function loadFav(){ try { return JSON.parse(localStorage.getItem(KEY)||'[]'); } catch(e){ return []; } }
+  function saveFav(arr){ localStorage.setItem(KEY, JSON.stringify(arr)); }
+  function renderFav(){
+    const list = loadFav();
+    const el = document.getElementById('fav-list');
+    if(list.length === 0){ el.innerHTML = '<li class="text-stone-400 text-sm">まだお気に入りはありません</li>'; return; }
+    el.innerHTML = list.map((f,i) => `
+      <li class="flex justify-between items-center bg-stone-50 rounded p-3">
+        <div>
+          <div class="font-bold text-stone-800">${f.display}</div>
+          <div class="text-xs text-stone-500">${f.reading}</div>
+        </div>
+        <button data-idx="${i}" class="del-fav cursor-pointer text-red-500 hover:text-red-700 text-sm">削除</button>
+      </li>`).join('');
+    el.querySelectorAll('.del-fav').forEach(b => b.addEventListener('click', e => {
+      const idx = +e.target.dataset.idx;
+      const arr = loadFav(); arr.splice(idx,1); saveFav(arr); renderFav();
+    }));
+  }
+  document.getElementById('roll').addEventListener('click', roll);
+  document.getElementById('mode').addEventListener('change', roll);
+  document.getElementById('fav').addEventListener('click', () => {
+    if(!current) return;
+    const arr = loadFav();
+    if(arr.some(x => x.display === current.display)){ alert('既に登録済みです'); return; }
+    if(arr.length >= 10){ alert('お気に入りは最大10件まで'); return; }
+    arr.push(current); saveFav(arr); renderFav();
+  });
+  document.getElementById('clear-fav').addEventListener('click', () => {
+    if(confirm('全削除しますか？')){ saveFav([]); renderFav(); }
+  });
+  roll(); renderFav();
+})();
+</script>
+</body>
+</html>
